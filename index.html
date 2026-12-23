@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>相對重力觀測實驗報告 | Scintrex CG-6 Autograv</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --primary: #1b365d;
+      --primary-light: #2b4f81;
+      --accent: #c86d2d;
+      --teal: #1f7a8c;
+      --text: #1e293b;
+      --muted: #5a6a7e;
+      --border: #dce3eb;
+      --warn-bg: #fff7ed;
+      --warn-text: #b45309;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+    header {
+      background: linear-gradient(135deg, #102542 0%, #1b365d 55%, #1f5c6e 100%);
+      color: #fff;
+      padding: 3.5rem 1.5rem 3rem;
+      border-bottom: 4px solid var(--accent);
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .tag {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.9rem;
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      letter-spacing: 0.02em;
+    }
+    header p.subtitle {
+      color: #d6e2f0;
+      max-width: 760px;
+      font-size: 1.02rem;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding: 0.75rem 1.5rem;
+    }
+    nav a {
+      text-decoration: none;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    nav a:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+    main {
+      padding: 2rem 1.5rem 4rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.2rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--teal);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-card.accent { border-top-color: var(--accent); }
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 1.8rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    section h2 {
+      font-size: 1.45rem;
+      color: var(--primary);
+      margin-bottom: 1.1rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 2px solid var(--bg);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    section h2::before {
+      content: "";
+      display: inline-block;
+      width: 6px;
+      height: 1.25rem;
+      background: var(--accent);
+      border-radius: 3px;
+    }
+    h3 {
+      font-size: 1.08rem;
+      color: var(--primary-light);
+      margin: 1.3rem 0 0.6rem;
+    }
+    p { margin-bottom: 0.85rem; }
+    ul, ol {
+      padding-left: 1.4rem;
+      margin-bottom: 1rem;
+    }
+    li { margin-bottom: 0.45rem; }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+      margin-top: 0.8rem;
+    }
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 1.1rem 1.25rem;
+    }
+    .formula-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      font-family: "Consolas", "Menlo", monospace;
+      font-size: 0.92rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 360px;
+      margin: 1.2rem 0 1.8rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: right;
+    }
+    th, td {
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: #eef2f6;
+      color: var(--primary);
+      font-weight: 700;
+      text-align: right;
+    }
+    th:first-child, td:first-child,
+    th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3),
+    th:last-child, td:last-child {
+      text-align: center;
+    }
+    .susp-table th, .susp-table td {
+      text-align: left;
+      white-space: normal;
+    }
+    tr.base-row { background: #f0f9ff; }
+    tr.warn-row { background: #fffbeb; }
+    .delta-val { font-weight: 700; color: var(--teal); }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .reflection-card {
+      background: linear-gradient(to right, #f8fafc, #ffffff);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 1.3rem 1.5rem;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    @media (max-width: 640px) {
+      section { padding: 1.3rem; }
+      .chart-wrap { height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="tag">地球物理野外實習 | 相對重力探勘</div>
+      <h1>相對重力觀測實驗報告</h1>
+      <p class="subtitle">使用 Scintrex CG-6 Autograv 相對重力儀進行閉合迴圈觀測（1202 測線），完成線性儀器漂移校正、相對重力剖面分析與讀數品質檢核。</p>
+    </div>
+  </header>
+
+  <nav>
+    <div class="nav-inner">
+      <a href="#instrument">儀器介紹</a>
+      <a href="#procedure">實驗過程</a>
+      <a href="#processing">資料處理與校正</a>
+      <a href="#charts">視覺化分析</a>
+      <a href="#data">完整數據表</a>
+      <a href="#reflection">實驗心得</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">總設站 / 讀數筆數</div>
+        <div class="kpi-value">15 站 / 75 筆</div>
+        <div class="kpi-sub">14 個測點（0–26）+ 基站閉合</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">迴圈觀測歷時</div>
+        <div class="kpi-value">01:31:39</div>
+        <div class="kpi-sub">共 5,499 秒（01:54:43 – 03:26:22）</div>
+      </div>
+      <div class="kpi-card accent">
+        <div class="kpi-label">基站總漂移量</div>
+        <div class="kpi-value">+0.00424 mGal</div>
+        <div class="kpi-sub">漂移率 7.71 × 10⁻⁷ mGal/s</div>
+      </div>
+      <div class="kpi-card accent">
+        <div class="kpi-label">最大相對重力變化</div>
+        <div class="kpi-value">-0.18321 mGal</div>
+        <div class="kpi-sub">出現在測點 26（相對於測點 0）</div>
+      </div>
+    </div>
+
+    <section id="instrument">
+      <h2>一、儀器介紹：Scintrex CG-6 Autograv</h2>
+      <p>本實驗採用加拿大 Scintrex 公司製造的 <strong>CG-6 Autograv 相對重力儀</strong>，屬於造價約新台幣四百萬元等級的高精度地球物理探勘儀器。相對重力儀無法直接給出絕對重力加速度值，而是專門量測不同測點之間微小的「重力差值（&Delta;g）」，廣泛應用於地下構造探勘、斷層調查、地質災害監測與大地測量。</p>
+      <div class="two-col">
+        <div class="info-box">
+          <h3>核心感測原理</h3>
+          <ul>
+            <li><strong>熔融石英彈簧（Fused Quartz Spring）</strong>：內部以極低熱膨脹係數的石英彈簧懸吊微小重塊，當測點重力改變時，重塊位移會被電容位移感測器偵測。</li>
+            <li><strong>靜電歸零系統（Electrostatic Nulling）</strong>：透過施加回饋電壓將重塊拉回零點，所需電壓即精確對應重力變化，讀數解析度可達 <strong>0.0001 mGal（0.1 &mu;Gal）</strong>。</li>
+            <li><strong>恆溫與防震設計</strong>：內部具精密恆溫腔體以減少溫度漂移，但搬運與架設仍須極度小心避免劇烈震動。</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <h3>自動化校正與操作特色</h3>
+          <ul>
+            <li><strong>固體潮汐校正（Earth Tide）</strong>：月球與太陽引力會使同一地點重力一天內波動約 0.2–0.3 mGal，CG-6 結合 GPS 時間與經緯度可自動計算並扣除理論潮汐。</li>
+            <li><strong>電子水平與傾斜補償</strong>：架設於三點式調平腳架上，透過螢幕即時顯示 X/Y 軸傾斜角，微調腳架至水平後由系統自動補償微小殘餘傾角。</li>
+            <li><strong>連續取樣平均</strong>：可設定固定間隔連續讀取多筆數據，壓低行人走動、車輛震動或風吹等環境微震雜訊。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="procedure">
+      <h2>二、實驗過程與野外作業</h2>
+      <ol>
+        <li><strong>基站建立與啟始觀測（測點 0）</strong>：選定穩固硬質地面作為基站（測點 0），放置三點腳架並調平至儀器水平標準。於 <code>01:53:43</code> 開始，每隔 30 秒讀取 1 筆重力值，連續記錄 5 筆（中間時間 <code>01:54:43</code>），得基站初始平均重力值 <strong>2446.47700 mGal</strong>。</li>
+        <li><strong>測線逐站推進（測點 2 至 26）</strong>：依序沿測線每隔 2 單位設站（測點 2、4、6、…、26），每站皆重新確認腳架穩固與水平，靜置後每隔 30 秒記錄 5 筆讀數。量測期間人員盡量遠離儀器並避免踩踏周邊地面，減少人工震動干擾。</li>
+        <li><strong>閉合迴圈觀測（返回測點 0）</strong>：完成測點 26 後，立即折返基站（測點 0）進行第 15 次設站觀測（中間時間 <code>03:26:22</code>），得基站結束平均重力值 <strong>2446.48124 mGal</strong>。藉由「A &rarr; B &rarr; C &rarr; … &rarr; A」的閉合迴圈，才能定量掌握觀測期間的儀器漂移量與殘餘潮汐誤差。</li>
+        <li><strong>資料數位化與初步檢核</strong>：將野外手抄紀錄與現場照片轉錄為 75 筆原始讀數（<code>1202_readings.csv</code>），計算各站平均值、中位數與標準差，並針對字跡模糊或疑似筆誤的 6 筆讀數加上存疑標記。</li>
+      </ol>
+    </section>
+
+    <section id="processing">
+      <h2>三、實驗資料處理與漂移校正</h2>
+      <p>即使 CG-6 的石英彈簧極為穩定，隨著時間推移與搬運過程仍會產生微小的線性漂移（Instrument Drift），再加上未完全扣除的殘餘潮汐效應，因此必須透過基站前後兩次觀測值進行<strong>線性時間漂移校正</strong>：</p>
+
+      <div class="formula-box">
+        1. 基站總漂移量：Δg_drift = g_base(end) - g_base(start) = 2446.48124 - 2446.47700 = +0.00424 mGal<br/>
+        2. 迴圈總歷時：ΔT = 03:26:22 - 01:54:43 = 01:31:39 = 5,499 秒<br/>
+        3. 線性漂移率：k = Δg_drift / ΔT = 0.00424 / 5499 ≈ 7.71049 × 10⁻⁷ mGal/s（約 0.00278 mGal/hr）<br/>
+        4. 各站修正量：C_i = k × (t_i - t_0)<br/>
+        5. 修正後重力值：g_corr,i = g_mean,i - C_i<br/>
+        6. 相對重力變化：Δg_i = g_corr,i - g_base(start)
+      </div>
+
+      <h3>關鍵資料觀察與品質檢核</h3>
+      <ul>
+        <li><strong>儀器穩定度極佳</strong>：歷時超過 1.5 小時的搬運與 15 次設站，總漂移量僅 <code>+0.00424 mGal</code>（換算約 <code>0.0666 mGal/day</code>），遠小於測線本身約 <code>0.183 mGal</code> 的重力變化，代表本次觀測信噪比良好。</li>
+        <li><strong>測線重力呈現單調遞減趨勢</strong>：自測點 0 至測點 26，修正後的相對重力 &Delta;g 由 <code>0.00000 mGal</code> 持續下降至 <code>-0.18321 mGal</code>。在自由空氣梯度約 <code>-0.3086 mGal/m</code> 的尺度下，此變化量約相當於高程上升約 0.6 公尺（或綜合地形與淺層地下密度差異所造成）。</li>
+        <li><strong>異常標準差追蹤（測點 18）</strong>：全測線 15 站的平均標準差為 <code>0.00485 mGal</code>，但<strong>測點 18</strong> 的標準差高達 <code>0.01425 mGal</code>。回查原始讀數發現第 4 筆紀錄為 <code>2446.3961</code>，與同站其餘讀數相差約 <code>0.03 mGal</code>，極可能是手抄時將 <code>.3661</code> 誤寫為 <code>.3961</code>；若改用該站中位數（<code>2446.3664 mGal</code>）則能有效降低單筆筆誤對測站代表值的拉偏。</li>
+      </ul>
+    </section>
+
+    <section id="charts">
+      <h2>四、視覺化分析</h2>
+      <h3>1. 測線相對重力變化剖面（&Delta;g vs. 測點編號）</h3>
+      <p>下圖比較「原始相對重力」與「漂移修正後相對重力（&Delta;g）」沿測點 0 至 26 的變化。由於本次儀器漂移極小（最大修正量僅 0.00379 mGal），兩條曲線高度重疊，清楚反映測線往測點 26 方向重力持續降低的趨勢。</p>
+      <div class="chart-wrap">
+        <canvas id="profileChart"></canvas>
+      </div>
+
+      <h3>2. 各設站 5 筆讀數標準差分布（品質控管 QC）</h3>
+      <p>橘紅色長條標示標準差超過 0.01 mGal 的測點 18，直觀凸顯單筆疑似筆誤讀數對資料離散程度的影響。</p>
+      <div class="chart-wrap">
+        <canvas id="stdChart"></canvas>
+      </div>
+    </section>
+
+    <section id="data">
+      <h2>五、完整重力資料處理表</h2>
+      <p>以下為 15 次設站完整漂移校正結果（已補齊所有測點之經過秒數、漂移修正量、修正後重力值與相對重力變化 &Delta;g）：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>設站序</th>
+              <th>測點編號</th>
+              <th>中間時間</th>
+              <th>經過秒數 (s)</th>
+              <th>原始平均 (mGal)</th>
+              <th>中位數 (mGal)</th>
+              <th>標準差 (mGal)</th>
+              <th>漂移修正量 (mGal)</th>
+              <th>修正後重力 (mGal)</th>
+              <th>相對重力 &Delta;g (mGal)</th>
+              <th>存疑筆數</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+        <tr class="base-row">
+            <td>1</td>
+            <td><strong>0 (基站)</strong></td>
+            <td>01:54:43</td>
+            <td>0</td>
+            <td>2446.47700</td>
+            <td>2446.4776</td>
+            <td>0.00558</td>
+            <td>0.00000</td>
+            <td><strong>2446.47700</strong></td>
+            <td class="delta-val">+0.00000</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr>
+            <td>2</td>
+            <td><strong>2</strong></td>
+            <td>02:00:59</td>
+            <td>376</td>
+            <td>2446.44074</td>
+            <td>2446.4403</td>
+            <td>0.00196</td>
+            <td>0.00029</td>
+            <td><strong>2446.44045</strong></td>
+            <td class="delta-val">-0.03655</td>
+            <td><span class="badge warn">1 筆</span></td>
+        </tr>
+
+        <tr>
+            <td>3</td>
+            <td><strong>4</strong></td>
+            <td>02:06:46</td>
+            <td>723</td>
+            <td>2446.44010</td>
+            <td>2446.4402</td>
+            <td>0.00382</td>
+            <td>0.00056</td>
+            <td><strong>2446.43954</strong></td>
+            <td class="delta-val">-0.03746</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr>
+            <td>4</td>
+            <td><strong>6</strong></td>
+            <td>02:12:29</td>
+            <td>1,066</td>
+            <td>2446.42766</td>
+            <td>2446.4272</td>
+            <td>0.00288</td>
+            <td>0.00082</td>
+            <td><strong>2446.42684</strong></td>
+            <td class="delta-val">-0.05016</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr>
+            <td>5</td>
+            <td><strong>8</strong></td>
+            <td>02:19:23</td>
+            <td>1,480</td>
+            <td>2446.42320</td>
+            <td>2446.4249</td>
+            <td>0.00405</td>
+            <td>0.00114</td>
+            <td><strong>2446.42206</strong></td>
+            <td class="delta-val">-0.05494</td>
+            <td><span class="badge warn">1 筆</span></td>
+        </tr>
+
+        <tr>
+            <td>6</td>
+            <td><strong>10</strong></td>
+            <td>02:25:23</td>
+            <td>1,840</td>
+            <td>2446.41652</td>
+            <td>2446.4161</td>
+            <td>0.00444</td>
+            <td>0.00142</td>
+            <td><strong>2446.41510</strong></td>
+            <td class="delta-val">-0.06190</td>
+            <td><span class="badge warn">1 筆</span></td>
+        </tr>
+
+        <tr>
+            <td>7</td>
+            <td><strong>12</strong></td>
+            <td>02:32:20</td>
+            <td>2,257</td>
+            <td>2446.41380</td>
+            <td>2446.4109</td>
+            <td>0.00592</td>
+            <td>0.00174</td>
+            <td><strong>2446.41206</strong></td>
+            <td class="delta-val">-0.06494</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr>
+            <td>8</td>
+            <td><strong>14</strong></td>
+            <td>02:39:34</td>
+            <td>2,691</td>
+            <td>2446.39640</td>
+            <td>2446.3934</td>
+            <td>0.00793</td>
+            <td>0.00207</td>
+            <td><strong>2446.39433</strong></td>
+            <td class="delta-val">-0.08267</td>
+            <td><span class="badge warn">1 筆</span></td>
+        </tr>
+
+        <tr>
+            <td>9</td>
+            <td><strong>16</strong></td>
+            <td>02:45:42</td>
+            <td>3,059</td>
+            <td>2446.37774</td>
+            <td>2446.3773</td>
+            <td>0.00448</td>
+            <td>0.00236</td>
+            <td><strong>2446.37538</strong></td>
+            <td class="delta-val">-0.10162</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr class="warn-row">
+            <td>10</td>
+            <td><strong>18</strong></td>
+            <td>02:51:38</td>
+            <td>3,415</td>
+            <td>2446.37104</td>
+            <td>2446.3664</td>
+            <td>0.01425</td>
+            <td>0.00263</td>
+            <td><strong>2446.36841</strong></td>
+            <td class="delta-val">-0.10859</td>
+            <td><span class="badge warn">1 筆</span></td>
+        </tr>
+
+        <tr>
+            <td>11</td>
+            <td><strong>20</strong></td>
+            <td>02:58:03</td>
+            <td>3,800</td>
+            <td>2446.34322</td>
+            <td>2446.3440</td>
+            <td>0.00284</td>
+            <td>0.00293</td>
+            <td><strong>2446.34029</strong></td>
+            <td class="delta-val">-0.13671</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr>
+            <td>12</td>
+            <td><strong>22</strong></td>
+            <td>03:03:40</td>
+            <td>4,137</td>
+            <td>2446.31724</td>
+            <td>2446.3160</td>
+            <td>0.00793</td>
+            <td>0.00319</td>
+            <td><strong>2446.31405</strong></td>
+            <td class="delta-val">-0.16295</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr>
+            <td>13</td>
+            <td><strong>24</strong></td>
+            <td>03:10:35</td>
+            <td>4,552</td>
+            <td>2446.30312</td>
+            <td>2446.3037</td>
+            <td>0.00201</td>
+            <td>0.00351</td>
+            <td><strong>2446.29961</strong></td>
+            <td class="delta-val">-0.17739</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+
+        <tr>
+            <td>14</td>
+            <td><strong>26</strong></td>
+            <td>03:16:39</td>
+            <td>4,916</td>
+            <td>2446.29758</td>
+            <td>2446.2985</td>
+            <td>0.00354</td>
+            <td>0.00379</td>
+            <td><strong>2446.29379</strong></td>
+            <td class="delta-val">-0.18321</td>
+            <td><span class="badge warn">1 筆</span></td>
+        </tr>
+
+        <tr class="base-row">
+            <td>15</td>
+            <td><strong>0 (基站)</strong></td>
+            <td>03:26:22</td>
+            <td>5,499</td>
+            <td>2446.48124</td>
+            <td>2446.4811</td>
+            <td>0.00111</td>
+            <td>0.00424</td>
+            <td><strong>2446.47700</strong></td>
+            <td class="delta-val">+0.00000</td>
+            <td><span class="badge ok">0</span></td>
+        </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>存疑讀數檢核清單（共 6 筆）</h3>
+      <div class="table-wrap">
+        <table class="susp-table">
+          <thead>
+            <tr>
+              <th>設站序</th>
+              <th>測點</th>
+              <th>讀次</th>
+              <th>時間</th>
+              <th>記錄值 (mGal)</th>
+              <th>檢核備註</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+        <tr>
+            <td>第 2 站</td>
+            <td><strong>測點 2</strong></td>
+            <td>第 2 筆</td>
+            <td>02:00:29</td>
+            <td>2446.4440</td>
+            <td>末位被格線遮住，只看得出 2446.444x，暫記 0</td>
+        </tr>
+
+        <tr>
+            <td>第 5 站</td>
+            <td><strong>測點 8</strong></td>
+            <td>第 1 筆</td>
+            <td>02:18:23</td>
+            <td>2446.4163</td>
+            <td>照片寫 .4163，與同站其餘讀數差約 0.009，可能是 .4263 的筆誤</td>
+        </tr>
+
+        <tr>
+            <td>第 6 站</td>
+            <td><strong>測點 10</strong></td>
+            <td>第 1 筆</td>
+            <td>02:24:23</td>
+            <td>2446.4132</td>
+            <td>原寫數字劃掉，上方改寫為 .4132</td>
+        </tr>
+
+        <tr>
+            <td>第 8 站</td>
+            <td><strong>測點 14</strong></td>
+            <td>第 1 筆</td>
+            <td>02:38:34</td>
+            <td>2446.3934</td>
+            <td>末兩位字跡重疊，判讀為 34，不確定</td>
+        </tr>
+
+        <tr>
+            <td>第 10 站</td>
+            <td><strong>測點 18</strong></td>
+            <td>第 4 筆</td>
+            <td>02:52:08</td>
+            <td>2446.3961</td>
+            <td>照片寫 .3961，與同站其餘讀數差約 0.03，可能是 .3661 的筆誤</td>
+        </tr>
+
+        <tr>
+            <td>第 14 站</td>
+            <td><strong>測點 26</strong></td>
+            <td>第 3 筆</td>
+            <td>03:16:39</td>
+            <td>2446.2990</td>
+            <td>末位有塗改，只看得出 2446.299x，暫記 0</td>
+        </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="reflection">
+      <h2>六、實驗心得</h2>
+      <div class="reflection-card">
+        <p>這次野外實習是第一次近距離操作造價高達四百萬的 Scintrex CG-6 相對重力儀。實際搬運與架設時，最直接的感受就是「每一步都要非常穩」——從挑選堅硬平整的地面、調整三點腳架讓水平氣泡與螢幕傾角歸零，到量測時大家屏息退開避免腳步震動，才真正體會到量測微伽（&mu;Gal）等級的重力變化對環境干擾有多敏感。</p>
+        <p>在資料處理階段，透過親自計算閉合迴圈的線性漂移校正，也讓我把課堂上的理論與實務串聯起來。原本以為不同時間重測基站是為了「取平均消掉月球引力」，實際拆解後才更清楚：CG-6 內部已先以公式扣除理論固體潮汐，而迴圈閉合的核心價值，是在於把石英彈簧隨時間產生的儀器漂移與殘餘潮汐誤差精準抓出來並線性扣除。看到歷時一個半小時的總漂移量只有 0.00424 mGal，確實見識到精密儀器的實力。</p>
+        <p>此外，這也提醒了我們：再貴、再準的儀器，只要野外紀錄與資料品管（QC）沒做好，誤差還是會從人為環節跑進來。未來若進一步搭配各測點的高程水準測量，就能把這條剖面推進到自由空氣異常與布蓋異常分析，真正用來解讀地下地質構造。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>地球物理野外實習報告 &middot; Scintrex CG-6 Autograv 相對重力觀測（1202 測線）</p>
+  </footer>
+
+  <script>
+    const labelsProfile = ["測點 0", "測點 2", "測點 4", "測點 6", "測點 8", "測點 10", "測點 12", "測點 14", "測點 16", "測點 18", "測點 20", "測點 22", "測點 24", "測點 26"];
+    const deltaGVals = [0.0, -0.03655, -0.03746, -0.05016, -0.05494, -0.0619, -0.06494, -0.08267, -0.10162, -0.10859, -0.13671, -0.16295, -0.17739, -0.18321];
+    const rawDeltaVals = [0.0, -0.03626, -0.0369, -0.04934, -0.0538, -0.06048, -0.0632, -0.0806, -0.09926, -0.10596, -0.13378, -0.15976, -0.17388, -0.17942];
+
+    new Chart(document.getElementById('profileChart'), {
+      type: 'line',
+      data: {
+        labels: labelsProfile,
+        datasets: [
+          {
+            label: '漂移修正後相對重力 Δg (mGal)',
+            data: deltaGVals,
+            borderColor: '#1f7a8c',
+            backgroundColor: 'rgba(31, 122, 140, 0.12)',
+            borderWidth: 3,
+            pointRadius: 4.5,
+            pointBackgroundColor: '#1f7a8c',
+            tension: 0.15,
+            fill: true
+          },
+          {
+            label: '未修正原始相對重力 (mGal)',
+            data: rawDeltaVals,
+            borderColor: '#94a3b8',
+            borderDash: [5, 5],
+            borderWidth: 2,
+            pointRadius: 3,
+            tension: 0.15,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(5)} mGal`
+            }
+          }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: '相對重力變化 Δg (mGal)' }
+          },
+          x: {
+            title: { display: true, text: '測線測點（以測點 0 為基準）' }
+          }
+        }
+      }
+    });
+
+    const labelsAll = ["#1 (點0)", "#2 (點2)", "#3 (點4)", "#4 (點6)", "#5 (點8)", "#6 (點10)", "#7 (點12)", "#8 (點14)", "#9 (點16)", "#10 (點18)", "#11 (點20)", "#12 (點22)", "#13 (點24)", "#14 (點26)", "#15 (點0)"];
+    const stdVals = [0.00558, 0.00196, 0.00382, 0.00288, 0.00405, 0.00444, 0.00592, 0.00793, 0.00448, 0.01425, 0.00284, 0.00793, 0.00201, 0.00354, 0.00111];
+    const barColors = stdVals.map(v => v > 0.01 ? '#c86d2d' : '#1b365d');
+
+    new Chart(document.getElementById('stdChart'), {
+      type: 'bar',
+      data: {
+        labels: labelsAll,
+        datasets: [{
+          label: '各站標準差 (mGal)',
+          data: stdVals,
+          backgroundColor: barColors,
+          borderRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `標準差: ${ctx.parsed.y.toFixed(5)} mGal`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: '標準差 (mGal)' }
+          },
+          x: {
+            ticks: { maxRotation: 45, minRotation: 30 }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
